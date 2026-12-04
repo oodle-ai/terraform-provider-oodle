@@ -74,8 +74,8 @@ func (n *notificationPolicyResource) Schema(ctx context.Context, req resource.Sc
 				Description: "Name of the notification policy.",
 			},
 			"notifiers": schema.SingleNestedAttribute{
-				Required:    true,
-				Description: "Notifiers by severity.",
+				Optional:    true,
+				Description: "Notifiers by severity. When the policy has routes, they get the alerts that match no route. A policy that is not global needs notifiers or routes.",
 				Validators: []validator.Object{
 					validatorutils.NewAliasValidator("warn", "warning"),
 				},
@@ -97,6 +97,7 @@ func (n *notificationPolicyResource) Schema(ctx context.Context, req resource.Sc
 					},
 				},
 			},
+			"routes": routesSchema(1),
 			"global": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
