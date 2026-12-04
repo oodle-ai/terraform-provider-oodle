@@ -123,15 +123,23 @@ func TestNotificationPolicyRoutesKeepTheEmptyValuesOfTheConfig(t *testing.T) {
 		t.FailNow()
 	}
 
-	got := state.Routes.Elements()[0].(types.Object).Attributes()
+	gotRoute, ok := state.Routes.Elements()[0].(types.Object)
+	if !assert.True(t, ok, "route is not an object") {
+		t.FailNow()
+	}
+	got := gotRoute.Attributes()
 	want := route.Attributes()
 	for _, key := range []string{"matchers", "notifiers", "continue", "group_by", "routes"} {
 		assert.True(t, want[key].Equal(got[key]), key, want[key], got[key])
 	}
 
 	// 1h is the same duration as 60m, so Terraform keeps the planned value.
-	equal, d := want["repeat_interval"].(validatorutils.DurationValue).
-		StringSemanticEquals(ctx, got["repeat_interval"].(validatorutils.DurationValue))
+	wantRepeat, okWant := want["repeat_interval"].(validatorutils.DurationValue)
+	gotRepeat, okGot := got["repeat_interval"].(validatorutils.DurationValue)
+	if !assert.True(t, okWant && okGot, "repeat_interval is not a duration") {
+		t.FailNow()
+	}
+	equal, d := wantRepeat.StringSemanticEquals(ctx, gotRepeat)
 	if !assert.False(t, d.HasError()) {
 		t.FailNow()
 	}
