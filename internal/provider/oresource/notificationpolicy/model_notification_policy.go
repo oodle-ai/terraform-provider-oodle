@@ -19,6 +19,7 @@ type notificationPolicyResourceModel struct {
 	// Notifiers is a pointer: on import the state holds only the
 	// id, and a struct cannot take the null value.
 	Notifiers     *notifiersBySeverity `tfsdk:"notifiers"`
+	Routes        types.List           `tfsdk:"routes"`
 	Global        types.Bool           `tfsdk:"global"`
 	MuteGlobal    types.Bool           `tfsdk:"mute_global"`
 	MuteNonGlobal types.Bool           `tfsdk:"mute_non_global"`
@@ -45,7 +46,14 @@ func (n *notificationPolicyResourceModel) FromClientModel(
 	n.MuteGlobal = types.BoolValue(model.MuteGlobal)
 	n.MuteNonGlobal = types.BoolValue(model.MuteNonGlobal)
 
+	n.Routes = routesFromClient(model.Routes, n.Routes, 1, diagnosticsOut)
+
 	prior := n.Notifiers
+	// A policy with only routes may leave out notifiers. Keep them
+	// out of state then, as the config has them.
+	if prior == nil && len(model.Notifiers.Critical) == 0 && len(model.Notifiers.Warn) == 0 {
+		return
+	}
 	n.Notifiers = &notifiersBySeverity{}
 	if len(model.Notifiers.Critical) > 0 {
 		n.Notifiers.Critical = validatorutils.IDsToAttrList(model.Notifiers.Critical, diagnosticsOut)
@@ -83,6 +91,11 @@ func (n *notificationPolicyResourceModel) ToClientModel(ctx context.Context, mod
 	model.MuteGlobal = n.MuteGlobal.ValueBool()
 	model.MuteNonGlobal = n.MuteNonGlobal.ValueBool()
 
+	model.Routes, err = routesToClient(n.Routes)
+	if err != nil {
+		return fmt.Errorf("failed to read routes: %w", err)
+	}
+
 	if n.Notifiers == nil {
 		return nil
 	}
@@ -110,7 +123,10 @@ func (n *notificationPolicyResourceModel) ToClientModel(ctx context.Context, mod
 
 // TakeNamesFrom copies the field that tells which warning name
 // the config uses. FromClientModel reads it, then replaces it.
+// It also copies the routes, whose null and empty values the API does
+// not keep.
 func (n *notificationPolicyResourceModel) TakeNamesFrom(plan *notificationPolicyResourceModel) {
+	n.Routes = plan.Routes
 	if plan.Notifiers != nil {
 		n.Notifiers = &notifiersBySeverity{Warning: plan.Notifiers.Warning}
 	}
