@@ -3,12 +3,12 @@
 page_title: "oodle_notification_policy Resource - oodle"
 subcategory: ""
 description: |-
-  
+  Manages a notification policy, which routes alerts to notifiers by severity. Monitors use it through notification_policy_id.
 ---
 
 # oodle_notification_policy (Resource)
 
-
+Manages a notification policy, which routes alerts to notifiers by severity. Monitors use it through notification_policy_id.
 
 ## Example Usage
 

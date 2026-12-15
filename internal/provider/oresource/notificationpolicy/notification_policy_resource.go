@@ -58,6 +58,7 @@ func (n *notificationPolicyResource) Metadata(_ context.Context, req resource.Me
 
 func (n *notificationPolicyResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
+		Description: "Manages a notification policy, which routes alerts to notifiers by severity. Monitors use it through notification_policy_id.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed: true,

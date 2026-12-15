@@ -1,8 +1,8 @@
 # Terraform Provider Oodle
 
-This is the repository for the Terraform provider for Oodle.
+Manage Oodle resources as code with Terraform. Oodle is observability built for agents.
 
-Manage your monitors and notification policies via terraform!
+The provider is on the Terraform Registry at https://registry.terraform.io/providers/oodle-ai/oodle/latest.
 
 # Docs
 Terraform spec for each resource is documented in [here](docs/resources)

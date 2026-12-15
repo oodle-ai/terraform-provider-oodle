@@ -3,12 +3,12 @@
 page_title: "oodle_monitor Resource - oodle"
 subcategory: ""
 description: |-
-  
+  Manages a monitor. A monitor runs a PromQL query on a schedule and fires an alert when the result crosses its warning, critical or no-data condition.
 ---
 
 # oodle_monitor (Resource)
 
-
+Manages a monitor. A monitor runs a PromQL query on a schedule and fires an alert when the result crosses its warning, critical or no-data condition.
 
 ## Example Usage
 

@@ -61,6 +61,7 @@ func (n *notifierResource) Metadata(_ context.Context, req resource.MetadataRequ
 
 func (n *notifierResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
+		Description: "Manages a notifier, a destination that alerts are sent to, such as email, Slack, PagerDuty, Opsgenie, Rootly, Microsoft Teams, Google Chat or a webhook.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed: true,
