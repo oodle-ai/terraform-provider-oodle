@@ -3,12 +3,12 @@
 page_title: "oodle_logmetrics Resource - oodle"
 subcategory: ""
 description: |-
-  
+  Manages a log metrics rule, which creates Prometheus metrics from the logs that match its filter, as log counts, counters, gauges or histograms.
 ---
 
 # oodle_logmetrics (Resource)
 
-
+Manages a log metrics rule, which creates Prometheus metrics from the logs that match its filter, as log counts, counters, gauges or histograms.
 
 ## Example Usage
 

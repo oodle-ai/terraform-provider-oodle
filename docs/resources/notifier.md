@@ -3,12 +3,12 @@
 page_title: "oodle_notifier Resource - oodle"
 subcategory: ""
 description: |-
-  
+  Manages a notifier, a destination that alerts are sent to, such as email, Slack, PagerDuty, Opsgenie, Rootly, Microsoft Teams, Google Chat or a webhook.
 ---
 
 # oodle_notifier (Resource)
 
-
+Manages a notifier, a destination that alerts are sent to, such as email, Slack, PagerDuty, Opsgenie, Rootly, Microsoft Teams, Google Chat or a webhook.
 
 ## Example Usage
 
