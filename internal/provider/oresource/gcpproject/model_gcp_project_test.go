@@ -25,6 +25,11 @@ func TestGcpProjectModelRoundTrip(t *testing.T) {
 			Project:                "acme-prod",
 			CustomerServiceAccount: "oodle@acme-prod.iam.gserviceaccount.com",
 			OodlePrincipal:         clientmodels.DefaultOodlePrincipal,
+			Services:               &[]string{"compute.googleapis.com", "kubernetes.io"},
+			MetricNameFilters: &[]clientmodels.GcpMetricNameFilter{
+				{Service: "compute.googleapis.com", IncludeOnly: []string{"gcp_gce_instance_cpu_*"}},
+				{Service: "kubernetes.io", ExcludeOnly: []string{"gcp_gke_pod_*"}},
+			},
 		},
 	}
 

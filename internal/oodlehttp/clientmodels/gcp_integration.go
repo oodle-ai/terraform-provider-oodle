@@ -45,6 +45,21 @@ type GcpProject struct {
 	Project                string `json:"project,omitempty"`
 	CustomerServiceAccount string `json:"customerServiceAccount,omitempty"`
 	OodlePrincipal         string `json:"oodlePrincipal,omitempty"`
+	// Services and MetricNameFilters are pointers because the server keeps
+	// the stored value when a field is absent and removes it on an empty
+	// list. A nil pointer thus leaves a choice made in the Oodle UI
+	// unchanged.
+	Services          *[]string              `json:"services,omitempty"`
+	MetricNameFilters *[]GcpMetricNameFilter `json:"metricNameFilters,omitempty"`
+}
+
+// GcpMetricNameFilter limits the metrics that Oodle pulls from one Cloud
+// Monitoring service. Exactly one of IncludeOnly and ExcludeOnly has
+// patterns.
+type GcpMetricNameFilter struct {
+	Service     string   `json:"service"`
+	IncludeOnly []string `json:"includeOnly,omitempty"`
+	ExcludeOnly []string `json:"excludeOnly,omitempty"`
 }
 
 // GetID returns the integration ID.

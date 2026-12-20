@@ -27,6 +27,27 @@ resource "oodle_gcp_project" "prod" {
   customer_service_account = "oodle@acme-prod.iam.gserviceaccount.com"
 }
 
+# Collect only some services, and keep or drop metrics in each. Patterns
+# match the metric names that Oodle shows. Leave both attributes out to keep
+# the choice made in the Oodle UI; set them to [] to collect everything.
+resource "oodle_gcp_project" "selected" {
+  project                  = "acme-data"
+  customer_service_account = "oodle@acme-data.iam.gserviceaccount.com"
+
+  services = ["compute.googleapis.com", "kubernetes.io", "cloudsql.googleapis.com"]
+
+  metric_name_filters = [
+    {
+      service      = "compute.googleapis.com"
+      include_only = ["gcp_gce_instance_cpu_*", "gcp_gce_instance_uptime"]
+    },
+    {
+      service      = "kubernetes.io"
+      exclude_only = ["gcp_gke_pod_*"]
+    },
+  ]
+}
+
 # Several projects, each addressable on its own. A change to one project
 # leaves the others untouched, which is what a shared list of projects
 # could not do.
@@ -90,9 +111,23 @@ resource "google_service_account_iam_member" "oodle_token_creator" {
 - `customer_service_account` (String) Address of the service account in the project that Oodle impersonates. It needs the Browser, Compute Viewer, Monitoring Viewer and Cloud Asset Viewer roles on the project.
 - `project` (String) ID of the GCP project to pull metrics from (the project ID, not its number or display name).
 
+### Optional
+
+- `metric_name_filters` (Attributes List) Limits the metrics that Oodle pulls from each Cloud Monitoring service. Each entry sets exactly one of include_only and exclude_only. Patterns match the metric names that Oodle shows (for example gcp_gce_instance_cpu_utilization); Cloud Monitoring metric types are refused. For a distribution metric, match the name without the _bucket, _sum, _count, _avg, _p95 and _p99 suffixes: Oodle keeps or drops a distribution whole. `*` and `?` are wildcards and case is ignored. When services is not empty, each filter must name one of them. If you omit this attribute, Terraform does not manage the filters and keeps the ones set in the Oodle UI. Set it to [] to remove all filters: removing the attribute from the config keeps the last value. (see [below for nested schema](#nestedatt--metric_name_filters))
+- `services` (List of String) Cloud Monitoring services to collect from, given as the start of their metric types (for example compute.googleapis.com or kubernetes.io). An empty list collects from every service, which is the default. If you omit this attribute, Terraform does not manage the services and keeps the ones chosen in the Oodle UI. Set it to [] to collect from every service: removing the attribute from the config keeps the last value.
+
 ### Read-Only
 
 - `id` (String) ID of the integration assigned by Oodle.
 - `name` (String) Name of the integration as shown in the Oodle UI. Set by the server from `project`; it cannot be configured independently.
 - `oodle_principal` (String) Oodle service account that `customer_service_account` must grant the Service Account Token Creator role to. Set by the server, which uses the same principal for every customer; reference it from the IAM grant rather than writing the address out.
 - `status` (String) Lifecycle status of the integration (e.g. NOT_CONNECTED, RECEIVING). Set by the server; it becomes RECEIVING once Oodle collects metrics from the project.
+
+<a id="nestedatt--metric_name_filters"></a>
+### Nested Schema for `metric_name_filters`
+
+Optional:
+
+- `exclude_only` (List of String) Pull all metrics except those whose Oodle metric name matches one of these patterns.
+- `include_only` (List of String) Pull only the metrics whose Oodle metric name matches one of these patterns.
+- `service` (String) Required. Cloud Monitoring service of the filter (e.g. "compute.googleapis.com"). At most one filter for each service.
