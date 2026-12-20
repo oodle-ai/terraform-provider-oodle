@@ -4,11 +4,14 @@ import (
 	"context"
 	"regexp"
 
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"terraform-provider-oodle/internal/oodlehttp"
 	"terraform-provider-oodle/internal/oodlehttp/clientmodels"
@@ -31,9 +34,10 @@ var (
 
 // Ensure the implementation satisfies the expected interfaces.
 var (
-	_ resource.Resource                = &gcpProjectResource{}
-	_ resource.ResourceWithConfigure   = &gcpProjectResource{}
-	_ resource.ResourceWithImportState = &gcpProjectResource{}
+	_ resource.Resource                   = &gcpProjectResource{}
+	_ resource.ResourceWithConfigure      = &gcpProjectResource{}
+	_ resource.ResourceWithImportState    = &gcpProjectResource{}
+	_ resource.ResourceWithValidateConfig = &gcpProjectResource{}
 )
 
 // gcpProjectResource uses APIBaseResource, as the Azure integration does, so
@@ -127,6 +131,81 @@ func (r *gcpProjectResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				Description: "Oodle service account that `customer_service_account` must grant the Service Account Token Creator role to. " +
 					"Set by the server, which uses the same principal for every customer; reference it from the IAM grant rather than writing the address out.",
 			},
+			"services": schema.ListAttribute{
+				Optional: true,
+				// Computed with UseStateForUnknown: when the config omits the
+				// attribute, the plan keeps the value that the last refresh
+				// read, so services chosen in the Oodle UI stay and show no
+				// diff.
+				Computed: true,
+				PlanModifiers: []planmodifier.List{
+					listplanmodifier.UseStateForUnknown(),
+				},
+				ElementType: types.StringType,
+				Description: "Cloud Monitoring services to collect from, given as the start of their metric types " +
+					"(for example compute.googleapis.com or kubernetes.io). An empty list collects from every service, " +
+					"which is the default. If you omit this attribute, Terraform does not manage the services and keeps " +
+					"the ones chosen in the Oodle UI. Set it to [] to collect from every service: removing the attribute " +
+					"from the config keeps the last value.",
+			},
+			"metric_name_filters": schema.ListNestedAttribute{
+				Optional: true,
+				Computed: true,
+				PlanModifiers: []planmodifier.List{
+					listplanmodifier.UseStateForUnknown(),
+				},
+				Description: "Limits the metrics that Oodle pulls from each Cloud Monitoring service. Each entry sets " +
+					"exactly one of include_only and exclude_only. Patterns match the metric names that Oodle shows " +
+					"(for example gcp_gce_instance_cpu_utilization); Cloud Monitoring metric types are refused. For a " +
+					"distribution metric, match the name without the _bucket, _sum, _count, _avg, _p95 and _p99 " +
+					"suffixes: Oodle keeps or drops a distribution whole. `*` and `?` are wildcards and case is ignored. " +
+					"When services is not empty, each filter must name one of them. If you omit this attribute, " +
+					"Terraform does not manage the filters and keeps the ones set in the Oodle UI. Set it to [] to " +
+					"remove all filters: removing the attribute from the config keeps the last value.",
+				// Every nested attribute is Optional+Computed. When the config
+				// omits metric_name_filters and the stored value has a nested
+				// attribute that is not Computed, Terraform infers that the
+				// user removed the attribute and plans null. Filters set in
+				// the UI would then show a diff and be deleted at the next
+				// apply. ValidateConfig checks that service is set.
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"service": schema.StringAttribute{
+							Optional:    true,
+							Computed:    true,
+							Description: "Required. Cloud Monitoring service of the filter (e.g. \"compute.googleapis.com\"). At most one filter for each service.",
+						},
+						"include_only": schema.ListAttribute{
+							Optional:    true,
+							Computed:    true,
+							ElementType: types.StringType,
+							Description: "Pull only the metrics whose Oodle metric name matches one of these patterns.",
+						},
+						"exclude_only": schema.ListAttribute{
+							Optional:    true,
+							Computed:    true,
+							ElementType: types.StringType,
+							Description: "Pull all metrics except those whose Oodle metric name matches one of these patterns.",
+						},
+					},
+				},
+			},
 		},
 	}
+}
+
+// ValidateConfig reports service and metric name filter mistakes at plan
+// time. The server does the same checks, but only at apply time.
+func (r *gcpProjectResource) ValidateConfig(
+	ctx context.Context,
+	req resource.ValidateConfigRequest,
+	resp *resource.ValidateConfigResponse,
+) {
+	var services, filters types.List
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("services"), &services)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("metric_name_filters"), &filters)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	validateMetricSelection(ctx, services, filters, &resp.Diagnostics)
 }

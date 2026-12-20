@@ -18,6 +18,10 @@ type gcpProjectResourceModel struct {
 	Project                types.String `tfsdk:"project"`
 	CustomerServiceAccount types.String `tfsdk:"customer_service_account"`
 	OodlePrincipal         types.String `tfsdk:"oodle_principal"`
+	// Services and MetricNameFilters are types.List because both attributes
+	// are Optional+Computed and can be unknown in a plan.
+	Services          types.List `tfsdk:"services"`
+	MetricNameFilters types.List `tfsdk:"metric_name_filters"`
 }
 
 var _ resourceutils.ResourceModel[*clientmodels.GcpIntegration] = (*gcpProjectResourceModel)(nil)
@@ -33,7 +37,7 @@ func (m *gcpProjectResourceModel) SetID(id types.String) {
 func (m *gcpProjectResourceModel) FromClientModel(
 	_ context.Context,
 	model *clientmodels.GcpIntegration,
-	_ *diag.Diagnostics,
+	diags *diag.Diagnostics,
 ) {
 	m.ID = types.StringValue(model.ID)
 	m.Name = types.StringValue(model.Name)
@@ -51,6 +55,8 @@ func (m *gcpProjectResourceModel) FromClientModel(
 	m.Project = types.StringValue(project.Project)
 	m.CustomerServiceAccount = types.StringValue(project.CustomerServiceAccount)
 	m.OodlePrincipal = types.StringValue(project.OodlePrincipal)
+	m.Services = servicesFromClient(project.Services, diags)
+	m.MetricNameFilters = metricNameFiltersFromClient(project.MetricNameFilters, diags)
 
 	// The project carries the more precise status, but it stays empty until
 	// the first status refresh runs. Keep the row status until then, so a
@@ -61,7 +67,7 @@ func (m *gcpProjectResourceModel) FromClientModel(
 }
 
 func (m *gcpProjectResourceModel) ToClientModel(
-	_ context.Context,
+	ctx context.Context,
 	model *clientmodels.GcpIntegration,
 ) error {
 	if !m.ID.IsNull() && !m.ID.IsUnknown() {
@@ -91,10 +97,21 @@ func (m *gcpProjectResourceModel) ToClientModel(
 	// One project per row is what gives the project an id of its own. Sending
 	// more than one would recreate the shared array this resource exists to
 	// replace.
+	services, err := servicesToClient(ctx, m.Services)
+	if err != nil {
+		return err
+	}
+	metricNameFilters, err := metricNameFiltersToClient(ctx, m.MetricNameFilters)
+	if err != nil {
+		return err
+	}
+
 	model.TypeSpecificData.Projects = []clientmodels.GcpProject{
 		{
 			Project:                m.Project.ValueString(),
 			CustomerServiceAccount: m.CustomerServiceAccount.ValueString(),
+			Services:               services,
+			MetricNameFilters:      metricNameFilters,
 		},
 	}
 

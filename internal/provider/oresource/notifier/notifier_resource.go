@@ -6,6 +6,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
@@ -59,9 +61,13 @@ func (n *notifierResource) Metadata(_ context.Context, req resource.MetadataRequ
 
 func (n *notifierResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
+		Description: "Manages a notifier, a destination that alerts are sent to, such as email, Slack, PagerDuty, Opsgenie, Rootly, Microsoft Teams, Google Chat or a webhook.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
-				Computed:    true,
+				Computed: true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 				Description: "ID of the notifier.",
 				Validators: []validator.String{
 					validatorutils.NewUUIDValidator(),
@@ -289,6 +295,36 @@ func (n *notifierResource) Schema(ctx context.Context, req resource.SchemaReques
 							"value is rejected, because the merge would lose " +
 							"it. `groupKey` is not sent, and `version` " +
 							"arrives as the number 4, not the string \"4\".",
+					},
+					"send_resolved": schema.BoolAttribute{
+						Optional:    true,
+						Computed:    true,
+						Default:     booldefault.StaticBool(false),
+						Description: "Send notifications when incident is resolved.",
+					},
+				},
+			},
+			"victorops_config": schema.SingleNestedAttribute{
+				Optional: true,
+				Description: "Splunk On-Call (formerly VictorOps) notifier " +
+					"configuration. Oodle sends CRITICAL for critical and " +
+					"no-data alerts, WARNING for warning alerts, and " +
+					"RECOVERY when the alert resolves.",
+				Attributes: map[string]schema.Attribute{
+					"api_key": schema.StringAttribute{
+						Required:  true,
+						Sensitive: true,
+						Description: "API key of the Splunk On-Call REST " +
+							"endpoint integration (Integrations > 3rd Party " +
+							"Integrations > REST - Generic). It is the part " +
+							"of the endpoint URL between `/alert/` and " +
+							"`/$routing_key`.",
+					},
+					"routing_key": schema.StringAttribute{
+						Required: true,
+						Description: "Splunk On-Call routing key that " +
+							"selects the escalation policy (Settings > " +
+							"Routing Keys).",
 					},
 					"send_resolved": schema.BoolAttribute{
 						Optional:    true,

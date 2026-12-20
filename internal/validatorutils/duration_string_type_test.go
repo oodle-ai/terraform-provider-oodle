@@ -197,3 +197,21 @@ func TestDurationValueType(t *testing.T) {
 		t.Errorf("expected DurationType, got %T", typ)
 	}
 }
+
+func TestDurationValueSemanticEqualsPromDurations(t *testing.T) {
+	ctx := context.Background()
+	for _, tc := range []struct {
+		prior, next string
+		want        bool
+	}{
+		{"24h", "1d", true},
+		{"1d", "24h", true},
+		{"14d", "2w", true},
+		{"1d", "1h", false},
+	} {
+		equal, diags := NewDurationValue(tc.prior).StringSemanticEquals(ctx, NewDurationValue(tc.next))
+		if diags.HasError() || equal != tc.want {
+			t.Errorf("%s vs %s: got %v (%v), want %v", tc.prior, tc.next, equal, diags, tc.want)
+		}
+	}
+}
