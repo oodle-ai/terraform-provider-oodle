@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"github.com/prometheus/common/model"
 )
 
 // Compile-time interface checks.
@@ -126,17 +127,32 @@ func (v DurationValue) StringSemanticEquals(ctx context.Context, newValuable bas
 		return false, diags
 	}
 
-	priorDuration, err := time.ParseDuration(v.ValueString())
+	priorDuration, err := parseAnyDuration(v.ValueString())
 	if err != nil {
 		// Prior value is unparseable — cannot be semantically equal.
 		return false, nil
 	}
 
-	newDuration, err := time.ParseDuration(newStringValue.ValueString())
+	newDuration, err := parseAnyDuration(newStringValue.ValueString())
 	if err != nil {
 		// New value is unparseable — cannot be semantically equal.
 		return false, nil
 	}
 
 	return priorDuration == newDuration, nil
+}
+
+// parseAnyDuration reads a Go duration ("1.5h") or a Prometheus duration
+// ("1d", "2w"). The API writes durations of 24h or more in days, so a
+// configured "24h" comes back as "1d" and must compare as equal.
+func parseAnyDuration(s string) (time.Duration, error) {
+	d, err := time.ParseDuration(s)
+	if err == nil {
+		return d, nil
+	}
+	pd, promErr := model.ParseDuration(s)
+	if promErr != nil {
+		return 0, err
+	}
+	return time.Duration(pd), nil
 }

@@ -22,6 +22,7 @@ import (
 	"terraform-provider-oodle/internal/provider/oresource/awsintegration"
 	"terraform-provider-oodle/internal/provider/oresource/azureintegration"
 	"terraform-provider-oodle/internal/provider/oresource/gcpproject"
+	"terraform-provider-oodle/internal/provider/oresource/genaicodelibrary"
 	"terraform-provider-oodle/internal/provider/oresource/genaidataset"
 	"terraform-provider-oodle/internal/provider/oresource/genaidatasetitem"
 	"terraform-provider-oodle/internal/provider/oresource/genaidatasetschedule"
@@ -29,6 +30,7 @@ import (
 	"terraform-provider-oodle/internal/provider/oresource/genaievaluator"
 	"terraform-provider-oodle/internal/provider/oresource/genaillmconnection"
 	"terraform-provider-oodle/internal/provider/oresource/genaiprompt"
+	"terraform-provider-oodle/internal/provider/oresource/genaiwebhook"
 	"terraform-provider-oodle/internal/provider/oresource/grafanadashboard"
 	"terraform-provider-oodle/internal/provider/oresource/grafanafolder"
 	"terraform-provider-oodle/internal/provider/oresource/logmetrics"
@@ -38,6 +40,7 @@ import (
 	"terraform-provider-oodle/internal/provider/oresource/mutingschedule"
 	notificationPolicy "terraform-provider-oodle/internal/provider/oresource/notificationpolicy"
 	"terraform-provider-oodle/internal/provider/oresource/notifier"
+	"terraform-provider-oodle/internal/provider/oresource/recordingrule"
 	"terraform-provider-oodle/internal/provider/oresource/syntheticmonitor"
 )
 
@@ -246,6 +249,7 @@ func (p *oodleProvider) Resources(_ context.Context) []func() resource.Resource 
 		notificationPolicy.NewNotificationPolicyResource,
 		logmetrics.NewLogMetricsResource,
 		metricdroprule.NewMetricDropRuleResource,
+		recordingrule.NewRecordingRuleResource,
 		grafanafolder.NewGrafanaFolderResource,
 		grafanadashboard.NewGrafanaDashboardResource,
 		syntheticmonitor.NewSyntheticMonitorResource,
@@ -253,6 +257,8 @@ func (p *oodleProvider) Resources(_ context.Context) []func() resource.Resource 
 		azureintegration.NewAzureIntegrationResource,
 		gcpproject.NewGcpProjectResource,
 		genaillmconnection.NewGenAILLMConnectionResource,
+		genaiwebhook.NewGenAIWebhookResource,
+		genaicodelibrary.NewGenAICodeLibraryResource,
 		genaievaltemplate.NewGenAIEvalTemplateResource,
 		genaievaluator.NewGenAIEvaluatorResource,
 		genaidataset.NewGenAIDatasetResource,
