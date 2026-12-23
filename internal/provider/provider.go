@@ -40,6 +40,8 @@ import (
 	notificationPolicy "terraform-provider-oodle/internal/provider/oresource/notificationpolicy"
 	"terraform-provider-oodle/internal/provider/oresource/notifier"
 	"terraform-provider-oodle/internal/provider/oresource/recordingrule"
+	"terraform-provider-oodle/internal/provider/oresource/slo"
+	"terraform-provider-oodle/internal/provider/oresource/slocorrection"
 	"terraform-provider-oodle/internal/provider/oresource/syntheticmonitor"
 )
 
@@ -249,6 +251,8 @@ func (p *oodleProvider) Resources(_ context.Context) []func() resource.Resource 
 		logmetrics.NewLogMetricsResource,
 		metricdroprule.NewMetricDropRuleResource,
 		recordingrule.NewRecordingRuleResource,
+		slo.NewSLOResource,
+		slocorrection.NewSLOCorrectionResource,
 		grafanafolder.NewGrafanaFolderResource,
 		grafanadashboard.NewGrafanaDashboardResource,
 		syntheticmonitor.NewSyntheticMonitorResource,

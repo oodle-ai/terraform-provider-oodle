@@ -16,6 +16,7 @@ Oodle offers two products on one platform, Full Stack Observability and Agent Ob
 | Product | What you can manage | Resources |
 |---|---|---|
 | Full Stack Observability | Monitors and alerting | `oodle_monitor`, `oodle_notifier`, `oodle_notification_policy`, `oodle_muting_rule`, `oodle_muting_schedule`, `oodle_synthetic_monitor` |
+| Full Stack Observability | SLOs | `oodle_slo`, `oodle_slo_correction` |
 | Full Stack Observability | Metrics, log metrics and dashboards | `oodle_logmetrics`, `oodle_metric_drop_rule`, `oodle_grafana_dashboard`, `oodle_grafana_folder` |
 | Full Stack Observability | Cloud integrations | `oodle_aws_integration`, `oodle_azure_integration` |
 | Agent Observability | Datasets | `oodle_genai_dataset`, `oodle_genai_dataset_item`, `oodle_genai_dataset_schedule` |
